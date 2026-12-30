@@ -67,6 +67,17 @@ applyTheme(themes.includes(requested) ? requested : saved?.value ?? 'system');
 picker.disabled = false;
 picker.addEventListener('change', () => applyTheme(picker.value));
 
+// Keep horizontal scrolling keyboard accessible as the reading width changes.
+const overflow = new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+    else target.removeAttribute('tabindex');
+  }
+});
+for (const block of document.querySelectorAll('table, pre')) {
+  overflow.observe(block);
+}
+
 for (const snippet of document.querySelectorAll('.snippet')) {
   const button = snippet.querySelector('button');
   const status = snippet.querySelector('[role="status"]');

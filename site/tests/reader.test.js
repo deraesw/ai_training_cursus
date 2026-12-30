@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { AxeBuilder } from '@axe-core/playwright';
 import { chromium, expect } from '@playwright/test';
 import httpServer from 'http-server';
 import { build } from '../build.js';
@@ -17,7 +18,7 @@ async function withBrowser(output, check) {
   try {
     const browser = await chromium.launch();
     try {
-      const context = await browser.newContext();
+      const context = await browser.newContext({ serviceWorkers: 'block' });
       await context.route('**/*', route => new URL(route.request().url()).origin === origin
         ? route.continue() : route.abort());
       const page = await context.newPage();
@@ -217,6 +218,39 @@ const learning = '/lessons/learning-with-ai.html';
 const prompting = '/lessons/prompt-engineering.html';
 const contents = 'nav[aria-label="Table of contents"]';
 
+test('7.1: accessibility on the program, lessons and expanded mobile menu in both themes', async t => {
+  await withProgram(t, async ({ page, origin, nav, search }) => {
+    const lessons = await nav.locator('a').evaluateAll(links => links.map(link => link.href));
+    const theme = page.locator('select[name="theme"]');
+    const failures = [];
+    async function scan(view) {
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      for (const rule of violations) {
+        failures.push({ view, rule: rule.id, elements: rule.nodes.map(node => node.target) });
+      }
+    }
+
+    for (const url of [origin, ...lessons]) {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.goto(url);
+      await expect(search).toBeEnabled();
+      for (const choice of ['light', 'dark']) {
+        await theme.selectOption(choice);
+        await scan(url + ' desktop ' + choice);
+      }
+      if (url === origin) continue;
+      await page.setViewportSize({ width: 360, height: 720 });
+      await page.getByRole('button', { name: 'Lessons' }).click();
+      await expect(nav).toBeVisible();
+      for (const choice of ['light', 'dark']) {
+        await theme.selectOption(choice);
+        await scan(url + ' expanded menu ' + choice);
+      }
+    }
+    assert.deepEqual(failures, []);
+  });
+});
+
 test('6.1: sticky navigation, current page, mobile menu and contained overflow', async t => {
   await withProgram(t, async ({ page, origin, nav, search }) => {
     await page.goto(origin + prompting);
@@ -245,11 +279,16 @@ test('6.1: sticky navigation, current page, mobile menu and contained overflow',
     const table = page.locator('#team-review-capacity + p + table');
     await expect(table.locator('th')).toHaveCount(6);
     for (const block of [table, page.locator('pre').filter({ hasText: 'canAddCard' })]) {
+      await expect(block).toHaveAttribute('tabindex', '0');
+      await block.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(() => block.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
       assert.ok(await block.evaluate(element => {
         element.scrollLeft = element.scrollWidth;
         return element.scrollLeft > 0 && element.scrollLeft + element.clientWidth >= element.scrollWidth - 1;
       }));
     }
+    await toggle.focus();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
@@ -420,7 +459,7 @@ test('6.2 and 6.5: complete Tab sequence, visible focus and every copy control',
       const count = await controls.count();
       for (let index = 0; index < count; index++) {
         await page.keyboard.press('Tab');
-        // Chromium also tabs to overflowing tables and code blocks.
+        // Overflowing tables and code blocks are additional tab stops.
         while (await page.evaluate(() => document.activeElement.matches('table, pre'))) {
           await expect(page.locator(':focus')).toHaveCSS('outline-style', 'solid');
           await page.keyboard.press('Tab');
