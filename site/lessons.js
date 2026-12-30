@@ -4,7 +4,7 @@ import MarkdownIt from 'markdown-it';
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, Scalar } from 'yaml';
 import { headingAnchor, validateReferences } from './references.js';
 
-const markdown = new MarkdownIt({ html: false });
+export const markdown = new MarkdownIt({ html: false });
 const metadataKeys = new Set(['title', 'order', 'topics', 'date']);
 
 function validDate(value) {
@@ -90,7 +90,7 @@ function parseMetadata(source, report) {
   return metadata;
 }
 
-function visibleText(children) {
+export function visibleText(children) {
   return children.map(token => {
     if (token.type === 'text' || token.type === 'code_inline') return token.content;
     if (token.type === 'image') return visibleText(token.children);
@@ -126,7 +126,7 @@ function parseBody(lines, offset, report) {
       for (const child of token.children) {
         if (child.type === 'link_open') {
           const destination = markdown.normalizeLinkText(child.attrGet('href'));
-          links.push({ destination, line });
+          links.push({ destination, line, token: child });
         }
       }
     }

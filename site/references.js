@@ -39,6 +39,11 @@ export function validateReferences(lessons, report) {
         report(filename, `missing lesson for link ${destination}`, line);
       } else if (fragment && !target.headings.some(heading => heading.id === fragment)) {
         report(filename, `missing heading for link ${destination}`, line);
+      } else if (targetPath) {
+        // Keep the original URL encoding of the query and fragment.
+        const href = link.token.attrGet('href');
+        const suffix = href.slice(href.split(/[?#]/)[0].length);
+        link.token.attrSet('href', encodeURIComponent(target.stem) + '.html' + suffix);
       }
     }
   }
