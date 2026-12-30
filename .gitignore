@@ -3,3 +3,12 @@
 
 # Generated website and search index
 /dist/
+/.dist-stage-*/
+/.dist-backup-*/
+
+# Site dependencies and test reports
+/site/node_modules/
+/site/test-results/
+/site/playwright-report/
+/site/blob-report/
+/site/coverage/
