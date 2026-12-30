@@ -21,8 +21,7 @@ export async function generate(lessons, output) {
   const topics = [...new Set(ordered.flatMap(lesson => lesson.metadata.topics ?? []))];
   const pages = join(output, 'lessons');
   const assets = join(output, 'assets');
-  await fs.mkdir(assets);
-  await fs.copyFile(new URL('./assets/search.js', import.meta.url), join(assets, 'search.js'));
+  await fs.cp(new URL('./assets/', import.meta.url), assets, { recursive: true });
   await fs.mkdir(pages);
   await fs.writeFile(join(output, 'index.html'), renderProgram(ordered, topics));
   for (const [index, lesson] of ordered.entries()) {

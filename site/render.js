@@ -1,4 +1,26 @@
 import { markdown } from './lessons.js';
+import hljs from 'highlight.js/lib/core';
+import kotlin from 'highlight.js/lib/languages/kotlin';
+import sql from 'highlight.js/lib/languages/sql';
+
+hljs.registerLanguage('kotlin', kotlin);
+hljs.registerLanguage('sql', sql);
+
+function highlight(code, language) {
+  const name = language.toLowerCase();
+  if (name === 'kotlin' || name === 'sql') {
+    return hljs.highlight(code, { language: name, ignoreIllegals: true }).value;
+  }
+  return '';
+}
+
+const renderFence = markdown.renderer.rules.fence;
+markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
+  const block = renderFence(tokens, index, options, env, renderer);
+  return `<div class="snippet">
+    <div class="copy"><button type="button" hidden>Copy code</button><span role="status"></span></div>
+    ${block}</div>\n`;
+};
 
 const escape = markdown.utils.escapeHtml;
 const page = lesson => encodeURIComponent(lesson.stem) + '.html';
@@ -10,10 +32,21 @@ function layout(title, navigation, main, prefix = '') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escape(title)}</title>
+  <link rel="stylesheet" href="${prefix}assets/reader.css">
+  <script type="module" src="${prefix}assets/reader.js"></script>
   <script type="module" src="${prefix}assets/search.js"></script>
 </head>
 <body>
-  ${navigation}
+  <header>
+    <label>Theme
+      <select name="theme" disabled>
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    ${navigation}
+  </header>
   <main>
     <h1>${escape(title)}</h1>
     ${main}
@@ -94,8 +127,12 @@ function adjacentLessons(lessons, index) {
 
 export function renderLesson(lessons, index) {
   const lesson = lessons[index];
-  const body = markdown.renderer.render(lesson.tokens, markdown.options, {});
-  const navigation = `<a href="../index.html">Program</a>\n${lessonList(lessons, lesson)}`;
+  const body = markdown.renderer.render(lesson.tokens, { ...markdown.options, highlight }, {});
+  const navigation = `<button type="button" hidden aria-expanded="false" aria-controls="reader:menu">Lessons</button>
+    <div id="reader:menu">
+      <a href="../index.html">Program</a>
+      ${lessonList(lessons, lesson)}
+    </div>`;
   return layout(lesson.metadata.title, navigation, `
     ${position(lesson.metadata)}${details(lesson.metadata, true)}
     ${contents(lesson.headings)}

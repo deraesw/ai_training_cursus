@@ -117,7 +117,8 @@ test('3.1, 3.3, 3.5: order gaps, title ties, exact topics and missing metadata',
   checkNavigation(program, pages, stems);
   assert.deepEqual(index.map(record => record.address), addresses(stems));
   assert.deepEqual(index.map(record => record.title), ['Third', 'Second', 'First', 'Alpha', 'Alpha', 'Beta']);
-  assert.deepEqual([...program.matchAll(/<option value="(.+?)">/g)].map(m => m[1]), ['AI', 'Ai']);
+  const topicOptions = program.split('<select name="topic"')[1].split('</select>')[0];
+  assert.deepEqual([...topicOptions.matchAll(/<option value="(.+?)">/g)].map(m => m[1]), ['AI', 'Ai']);
   assert.ok(program.includes('<li><a href="lessons/a.html">Beta</a></li>'));
   assert.doesNotMatch(pages.get('a'), /<time|class="topics"/);
   assert.deepEqual(index.at(-1), {
