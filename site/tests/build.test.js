@@ -165,7 +165,7 @@ test('4.3: add, update and remove a lesson at a stable address', async t => {
     if (version) {
       const [title, topic, body] = version;
       assert.ok(program.includes(`href="lessons/example.html">${title}</a>`));
-      assert.ok(program.includes(`<option>${topic}</option>`));
+      assert.ok(program.includes(`<option value="${topic}">${topic}</option>`));
       assert.ok(base.includes(`href="example.html">${title}</a>`));
       assert.ok(page.includes(`<h1>${title}</h1>`));
       assert.ok(page.includes(topic));

@@ -20,6 +20,9 @@ export async function generate(lessons, output) {
   const ordered = lessons.toSorted(compareLessons);
   const topics = [...new Set(ordered.flatMap(lesson => lesson.metadata.topics ?? []))];
   const pages = join(output, 'lessons');
+  const assets = join(output, 'assets');
+  await fs.mkdir(assets);
+  await fs.copyFile(new URL('./assets/search.js', import.meta.url), join(assets, 'search.js'));
   await fs.mkdir(pages);
   await fs.writeFile(join(output, 'index.html'), renderProgram(ordered, topics));
   for (const [index, lesson] of ordered.entries()) {

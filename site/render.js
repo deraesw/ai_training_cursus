@@ -3,13 +3,14 @@ import { markdown } from './lessons.js';
 const escape = markdown.utils.escapeHtml;
 const page = lesson => encodeURIComponent(lesson.stem) + '.html';
 
-function layout(title, navigation, main) {
+function layout(title, navigation, main, prefix = '') {
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escape(title)}</title>
+  <script type="module" src="${prefix}assets/search.js"></script>
 </head>
 <body>
   ${navigation}
@@ -46,13 +47,17 @@ function lessonList(lessons, current) {
     const extra = current ? '' : details(lesson.metadata, false);
     return `<li><a href="${href}"${active}>${position(lesson.metadata)}${title}</a>${extra}</li>`;
   });
-  return `<nav aria-label="Lessons"><ul>\n${links.join('\n')}\n</ul></nav>`;
+  return `<nav aria-label="Lessons">
+    <label>Search lessons <input type="search" name="search" disabled></label>
+    <p role="status"></p>
+    <ul>\n${links.join('\n')}\n</ul>
+  </nav>`;
 }
 
 export function renderProgram(lessons, topics) {
-  const options = topics.map(topic => `<option>${escape(topic)}</option>`);
+  const options = topics.map(topic => `<option value="${escape(topic)}">${escape(topic)}</option>`);
   const selector = `<label>Topic
-    <select name="topic">
+    <select name="topic" disabled>
       <option value="">All lessons</option>
       ${options.join('\n')}
     </select>
@@ -96,5 +101,5 @@ export function renderLesson(lessons, index) {
     ${contents(lesson.headings)}
     <article>
 ${body}    </article>
-    ${adjacentLessons(lessons, index)}`);
+    ${adjacentLessons(lessons, index)}`, '../');
 }

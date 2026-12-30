@@ -1,4 +1,4 @@
-import { copyFile, mkdir, mkdtemp, readdir, rm, symlink } from 'node:fs/promises';
+import { copyFile, cp, mkdir, mkdtemp, readdir, rm, symlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,6 +18,7 @@ export async function copySite(root) {
   const site = join(root, 'site');
   const project = fileURLToPath(new URL('../', import.meta.url));
   await mkdir(site);
+  await cp(join(project, 'assets'), join(site, 'assets'), { recursive: true });
   for (const name of await readdir(project)) {
     if (name.endsWith('.js') || name === 'package.json') {
       await copyFile(join(project, name), join(site, name));

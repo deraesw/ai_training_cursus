@@ -59,7 +59,7 @@ test('3.1–3.5: generate the current collection and verify the checkpoint', asy
   const before = await snapshot();
   const { program, pages, index, lessons } = await build(current, output);
   assert.deepEqual(await snapshot(), before);
-  assert.deepEqual((await readdir(output)).sort(), ['index.html', 'lessons', 'search.json']);
+  assert.deepEqual((await readdir(output)).sort(), ['assets', 'index.html', 'lessons', 'search.json']);
   assert.deepEqual((await readdir(join(output, 'lessons'))).sort(), sample.map(s => s + '.html'));
   checkNavigation(program, pages, sample);
   assert.deepEqual([...program.matchAll(/class="position">(\d+)/g)].map(m => m[1]), ['3', '5', '6']);
@@ -74,7 +74,7 @@ test('3.1–3.5: generate the current collection and verify the checkpoint', asy
     assert.deepEqual(index[i].topics, metadata.topics);
     for (const topic of metadata.topics) {
       assert.ok(program.includes(`<span>${topic}</span>`));
-      assert.ok(program.includes(`<option>${topic}</option>`));
+      assert.ok(program.includes(`<option value="${topic}">${topic}</option>`));
     }
     const toc = html.match(/<nav aria-label="Table of contents">[\s\S]*?<\/nav>/)[0];
     const ids = headings.filter(h => h.level <= 3).map(h => h.id);
@@ -117,7 +117,7 @@ test('3.1, 3.3, 3.5: order gaps, title ties, exact topics and missing metadata',
   checkNavigation(program, pages, stems);
   assert.deepEqual(index.map(record => record.address), addresses(stems));
   assert.deepEqual(index.map(record => record.title), ['Third', 'Second', 'First', 'Alpha', 'Alpha', 'Beta']);
-  assert.deepEqual([...program.matchAll(/<option>(.*?)<\/option>/g)].map(m => m[1]), ['AI', 'Ai']);
+  assert.deepEqual([...program.matchAll(/<option value="(.+?)">/g)].map(m => m[1]), ['AI', 'Ai']);
   assert.ok(program.includes('<li><a href="lessons/a.html">Beta</a></li>'));
   assert.doesNotMatch(pages.get('a'), /<time|class="topics"/);
   assert.deepEqual(index.at(-1), {
