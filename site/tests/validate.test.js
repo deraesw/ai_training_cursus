@@ -1,20 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { createFixture } from './fixture.js';
+import { copySite, createFixture } from './fixture.js';
 
 test('2.6: standalone validation preserves absent and existing output for every exit status', async t => {
   const { root, lessons, output } = await createFixture(t);
-  const site = join(root, 'site');
-  const project = fileURLToPath(new URL('../', import.meta.url));
-  await mkdir(site);
-  for (const name of ['package.json', 'lessons.js', 'references.js', 'validate.js']) {
-    await copyFile(join(project, name), join(site, name));
-  }
-  await symlink(join(project, 'node_modules'), join(site, 'node_modules'), 'junction');
+  await copySite(root);
 
   const lesson = join(lessons, 'example.md');
   const valid = '---\ntitle: "Example"\n---\n\n## Key takeaway\n\nA summary.\n';

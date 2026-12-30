@@ -8,6 +8,9 @@
   },
   "scripts": {
     "validate": "node validate.js",
+    "build": "node build.js",
+    "preview": "http-server ../dist -a 127.0.0.1 -p 8080 -c-1",
+    "test:install": "playwright install chromium --only-shell",
     "test": "node --test"
   },
   "dependencies": {

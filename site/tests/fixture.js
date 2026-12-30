@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, rm, symlink } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,4 +12,16 @@ export async function createFixture(t) {
   await mkdir(lessons, { recursive: true });
   await mkdir(output);
   return { root, lessons, output };
+}
+
+export async function copySite(root) {
+  const site = join(root, 'site');
+  const project = fileURLToPath(new URL('../', import.meta.url));
+  await mkdir(site);
+  for (const name of await readdir(project)) {
+    if (name.endsWith('.js') || name === 'package.json') {
+      await copyFile(join(project, name), join(site, name));
+    }
+  }
+  await symlink(join(project, 'node_modules'), join(site, 'node_modules'), 'junction');
 }

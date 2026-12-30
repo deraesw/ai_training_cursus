@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import fs from 'node:fs/promises';
 import { join } from 'node:path';
 import { renderLesson, renderProgram } from './render.js';
 import { searchIndex } from './search-index.js';
@@ -20,10 +20,11 @@ export async function generate(lessons, output) {
   const ordered = lessons.toSorted(compareLessons);
   const topics = [...new Set(ordered.flatMap(lesson => lesson.metadata.topics ?? []))];
   const pages = join(output, 'lessons');
-  await mkdir(pages);
-  await writeFile(join(output, 'index.html'), renderProgram(ordered, topics));
+  await fs.mkdir(pages);
+  await fs.writeFile(join(output, 'index.html'), renderProgram(ordered, topics));
   for (const [index, lesson] of ordered.entries()) {
-    await writeFile(join(pages, lesson.stem + '.html'), renderLesson(ordered, index));
+    await fs.writeFile(join(pages, lesson.stem + '.html'), renderLesson(ordered, index));
   }
-  await writeFile(join(output, 'search.json'), JSON.stringify(searchIndex(ordered)));
+  await fs.writeFile(join(output, 'search.json'), JSON.stringify(searchIndex(ordered)));
+  return { ordered, topics };
 }
